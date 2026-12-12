@@ -241,3 +241,48 @@ test.describe('Switch forms', () => {
         });
     });
 });
+
+test.describe('Switch form ownership', () => {
+    for (const placement of ['inside', 'outside']) {
+        test(`keeps the value and validity in sync ${placement} the owning form`, async ({ page }) => {
+            const instance = await page.evaluateHandle((placement) => {
+                $.setHtml(document.body,
+                    '<form id="owner"><label for="field">Notifications</label>' +
+                    '<input type="checkbox" id="field" name="alerts" value="yes" required>' +
+                    '<button type="reset">Reset</button></form>',
+                );
+
+                const field = $.findOne('#field');
+                if (placement === 'outside') {
+                    field.setAttribute('form', 'owner');
+                    document.body.append(field);
+                }
+
+                return UI.Switch.init(field, { animate: false, labelWidth: 80 });
+            }, placement);
+
+            const readState = () => instance.evaluate((control) => {
+                const form = $.findOne('#owner');
+                return {
+                    value: control.getState(),
+                    submitted: new FormData(form).get('alerts'),
+                    valid: form.checkValidity(),
+                };
+            });
+
+            const initial = { value: false, submitted: null, valid: false };
+            expect(await readState()).toEqual(initial);
+
+            const toggle = page.getByRole('switch', { name: 'Notifications' });
+            await toggle.click();
+            await expect(toggle).toBeChecked();
+            await toggle.press('Space');
+            await expect(toggle).not.toBeChecked();
+            await toggle.press('Space');
+
+            await expect.poll(readState).toEqual({ value: true, submitted: 'yes', valid: true });
+            await page.getByRole('button', { name: 'Reset' }).click();
+            await expect.poll(readState).toEqual(initial);
+        });
+    }
+});
