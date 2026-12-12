@@ -14,25 +14,27 @@ test.describe('Switch', () => {
                     duration: 100,
                     labelWidth: 80,
                 });
-                component.setState(true);
-            });
+                const track = $.findOne('.switch');
 
-            const track = page.locator('.switch');
-            await expect.poll(() => track.evaluate((node) => node.getAnimations().length)).toBe(1);
-            await track.evaluate(() => new Promise(requestAnimationFrame));
-            await page.evaluate(() => {
-                $.getData('#switch', 'switch').setState(false);
-            });
-            await expect.poll(() => track.evaluate((node) => node.getAnimations().length)).toBe(1);
-            await track.evaluate(() => new Promise(requestAnimationFrame));
-            await page.evaluate(() => {
-                $.getData('#switch', 'switch').setState(true);
+                for (const checked of [true, false]) {
+                    component.setState(checked);
+                    const animations = track.getAnimations();
+                    if (animations.length !== 1) {
+                        throw new Error('Expected one active switch transition.');
+                    }
+
+                    const [transition] = animations;
+                    transition.pause();
+                    transition.currentTime = transition.effect.getTiming().duration / 2;
+                }
+
+                component.setState(true);
             });
 
             await expect(page.locator('#switch')).toBeChecked();
             const outer = page.locator('.switch-outer');
             await expect(outer).toHaveAttribute('aria-checked', 'true');
-            await expect(track).toHaveCSS(
+            await expect(page.locator('.switch')).toHaveCSS(
                 'transform',
                 'matrix(1, 0, 0, 1, 0, 0)',
             );
