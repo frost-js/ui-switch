@@ -53,14 +53,11 @@ var Switch = class Switch extends BaseComponent {
 	static #DRAG_THRESHOLD = 3;
 	#animating = false;
 	#animationId = 0;
-	#ariaHidden;
 	#container = null;
 	#currentX = 0;
 	#divider = null;
 	#dragActive = false;
-	#form = null;
 	#generatedLabelIds = /* @__PURE__ */ new Map();
-	#hidden;
 	#observer = null;
 	#offToggle = null;
 	#onToggle = null;
@@ -70,7 +67,6 @@ var Switch = class Switch extends BaseComponent {
 	#rtl = false;
 	#sliding = false;
 	#suppressClickTimer = null;
-	#tabIndex;
 	#targetState;
 	#toggleWidth = 0;
 	/**
@@ -83,10 +79,6 @@ var Switch = class Switch extends BaseComponent {
 		if (!$._isElement(node) || !$.is(node, "input[type=\"checkbox\"]")) throw new TypeError("Switch must be created on a checkbox input element.");
 		super(node, options);
 		try {
-			this.#form = $.getProperty(this.node, "form");
-			this.#hidden = $.hasClass(this.node, this.constructor.classes.hide);
-			this.#tabIndex = $.getAttribute(this.node, "tabindex");
-			this.#ariaHidden = $.getAttribute(this.node, "aria-hidden");
 			this.#targetState = this.getState();
 			const focused = $.is(this.node, ":focus");
 			this.#render();
@@ -116,15 +108,8 @@ var Switch = class Switch extends BaseComponent {
 		this.#observer?.disconnect();
 		for (const [label, id] of this.#generatedLabelIds || []) if ($.getAttribute(label, "id") === id) $.removeAttribute(label, "id");
 		$.remove(this.#outerContainer);
-		if (this.#hidden) $.addClass(this.node, this.constructor.classes.hide);
-		else $.removeClass(this.node, this.constructor.classes.hide);
-		if (this.#ariaHidden === null) $.removeAttribute(this.node, "aria-hidden");
-		else $.setAttribute(this.node, { "aria-hidden": this.#ariaHidden });
-		if (this.#tabIndex === null) $.removeAttribute(this.node, "tabindex");
-		else $.setAttribute(this.node, { tabindex: this.#tabIndex });
 		this.#container = null;
 		this.#divider = null;
-		this.#form = null;
 		this.#generatedLabelIds = null;
 		this.#observer = null;
 		this.#offToggle = null;
@@ -226,7 +211,7 @@ var Switch = class Switch extends BaseComponent {
 	* Attaches input, keyboard, click, mouse, and touch events.
 	*/
 	#events() {
-		if (this.#form) this.listen(this.#form, "reset.ui.switch", (event) => {
+		this.listenFormReset((event) => {
 			const animationId = this.#animationId;
 			this.#pendingResets.set(event, animationId);
 			window.setTimeout(() => {
@@ -433,11 +418,7 @@ var Switch = class Switch extends BaseComponent {
 		$.append(this.#container, this.#divider);
 		$.append(this.#container, this.#offToggle);
 		$.append(this.#outerContainer, this.#container);
-		$.addClass(this.node, this.constructor.classes.hide);
-		$.setAttribute(this.node, {
-			"tabindex": -1,
-			"aria-hidden": true
-		});
+		this.hideNativeControl(this.constructor.classes.hide);
 		$.before(this.node, this.#outerContainer);
 	}
 	/**

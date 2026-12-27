@@ -57,14 +57,11 @@ export default class Switch extends BaseComponent {
 
     #animating = false;
     #animationId = 0;
-    #ariaHidden;
     #container = null;
     #currentX = 0;
     #divider = null;
     #dragActive = false;
-    #form = null;
     #generatedLabelIds = new Map();
-    #hidden;
     #observer = null;
     #offToggle = null;
     #onToggle = null;
@@ -74,7 +71,6 @@ export default class Switch extends BaseComponent {
     #rtl = false;
     #sliding = false;
     #suppressClickTimer = null;
-    #tabIndex;
     #targetState;
     #toggleWidth = 0;
 
@@ -92,11 +88,6 @@ export default class Switch extends BaseComponent {
         super(node, options);
 
         try {
-            this.#form = $.getProperty(this.node, 'form');
-
-            this.#hidden = $.hasClass(this.node, this.constructor.classes.hide);
-            this.#tabIndex = $.getAttribute(this.node, 'tabindex');
-            this.#ariaHidden = $.getAttribute(this.node, 'aria-hidden');
             this.#targetState = this.getState();
 
             const focused = $.is(this.node, ':focus');
@@ -144,27 +135,8 @@ export default class Switch extends BaseComponent {
 
         $.remove(this.#outerContainer);
 
-        if (this.#hidden) {
-            $.addClass(this.node, this.constructor.classes.hide);
-        } else {
-            $.removeClass(this.node, this.constructor.classes.hide);
-        }
-
-        if (this.#ariaHidden === null) {
-            $.removeAttribute(this.node, 'aria-hidden');
-        } else {
-            $.setAttribute(this.node, { 'aria-hidden': this.#ariaHidden });
-        }
-
-        if (this.#tabIndex === null) {
-            $.removeAttribute(this.node, 'tabindex');
-        } else {
-            $.setAttribute(this.node, { tabindex: this.#tabIndex });
-        }
-
         this.#container = null;
         this.#divider = null;
-        this.#form = null;
         this.#generatedLabelIds = null;
         this.#observer = null;
         this.#offToggle = null;
@@ -314,20 +286,18 @@ export default class Switch extends BaseComponent {
      * Attaches input, keyboard, click, mouse, and touch events.
      */
     #events() {
-        if (this.#form) {
-            this.listen(this.#form, 'reset.ui.switch', (event) => {
-                const animationId = this.#animationId;
-                this.#pendingResets.set(event, animationId);
+        this.listenFormReset((event) => {
+            const animationId = this.#animationId;
+            this.#pendingResets.set(event, animationId);
 
-                window.setTimeout(() => {
-                    this.#pendingResets.delete(event);
+            window.setTimeout(() => {
+                this.#pendingResets.delete(event);
 
-                    if (this.node && !event.defaultPrevented && animationId === this.#animationId) {
-                        this.#resetState();
-                    }
-                }, 0);
-            });
-        }
+                if (this.node && !event.defaultPrevented && animationId === this.#animationId) {
+                    this.#resetState();
+                }
+            }, 0);
+        });
 
         this.listen(this.node, 'focus.ui.switch', () => {
             $.focus(this.#outerContainer);
@@ -669,11 +639,7 @@ export default class Switch extends BaseComponent {
         $.append(this.#container, this.#offToggle);
         $.append(this.#outerContainer, this.#container);
 
-        $.addClass(this.node, this.constructor.classes.hide);
-        $.setAttribute(this.node, {
-            'tabindex': -1,
-            'aria-hidden': true,
-        });
+        this.hideNativeControl(this.constructor.classes.hide);
         $.before(this.node, this.#outerContainer);
     }
 

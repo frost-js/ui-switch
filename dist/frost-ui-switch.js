@@ -84,14 +84,11 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 		static #DRAG_THRESHOLD = 3;
 		#animating = false;
 		#animationId = 0;
-		#ariaHidden;
 		#container = null;
 		#currentX = 0;
 		#divider = null;
 		#dragActive = false;
-		#form = null;
 		#generatedLabelIds = /* @__PURE__ */ new Map();
-		#hidden;
 		#observer = null;
 		#offToggle = null;
 		#onToggle = null;
@@ -101,7 +98,6 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 		#rtl = false;
 		#sliding = false;
 		#suppressClickTimer = null;
-		#tabIndex;
 		#targetState;
 		#toggleWidth = 0;
 		/**
@@ -114,10 +110,6 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 			if (!_fr0st_query.default._isElement(node) || !_fr0st_query.default.is(node, "input[type=\"checkbox\"]")) throw new TypeError("Switch must be created on a checkbox input element.");
 			super(node, options);
 			try {
-				this.#form = _fr0st_query.default.getProperty(this.node, "form");
-				this.#hidden = _fr0st_query.default.hasClass(this.node, this.constructor.classes.hide);
-				this.#tabIndex = _fr0st_query.default.getAttribute(this.node, "tabindex");
-				this.#ariaHidden = _fr0st_query.default.getAttribute(this.node, "aria-hidden");
 				this.#targetState = this.getState();
 				const focused = _fr0st_query.default.is(this.node, ":focus");
 				this.#render();
@@ -147,15 +139,8 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 			this.#observer?.disconnect();
 			for (const [label, id] of this.#generatedLabelIds || []) if (_fr0st_query.default.getAttribute(label, "id") === id) _fr0st_query.default.removeAttribute(label, "id");
 			_fr0st_query.default.remove(this.#outerContainer);
-			if (this.#hidden) _fr0st_query.default.addClass(this.node, this.constructor.classes.hide);
-			else _fr0st_query.default.removeClass(this.node, this.constructor.classes.hide);
-			if (this.#ariaHidden === null) _fr0st_query.default.removeAttribute(this.node, "aria-hidden");
-			else _fr0st_query.default.setAttribute(this.node, { "aria-hidden": this.#ariaHidden });
-			if (this.#tabIndex === null) _fr0st_query.default.removeAttribute(this.node, "tabindex");
-			else _fr0st_query.default.setAttribute(this.node, { tabindex: this.#tabIndex });
 			this.#container = null;
 			this.#divider = null;
-			this.#form = null;
 			this.#generatedLabelIds = null;
 			this.#observer = null;
 			this.#offToggle = null;
@@ -257,7 +242,7 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 		* Attaches input, keyboard, click, mouse, and touch events.
 		*/
 		#events() {
-			if (this.#form) this.listen(this.#form, "reset.ui.switch", (event) => {
+			this.listenFormReset((event) => {
 				const animationId = this.#animationId;
 				this.#pendingResets.set(event, animationId);
 				window.setTimeout(() => {
@@ -464,11 +449,7 @@ _fr0st_query = __toESM(_fr0st_query, 1);
 			_fr0st_query.default.append(this.#container, this.#divider);
 			_fr0st_query.default.append(this.#container, this.#offToggle);
 			_fr0st_query.default.append(this.#outerContainer, this.#container);
-			_fr0st_query.default.addClass(this.node, this.constructor.classes.hide);
-			_fr0st_query.default.setAttribute(this.node, {
-				"tabindex": -1,
-				"aria-hidden": true
-			});
+			this.hideNativeControl(this.constructor.classes.hide);
 			_fr0st_query.default.before(this.node, this.#outerContainer);
 		}
 		/**
